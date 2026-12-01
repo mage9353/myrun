@@ -733,6 +733,9 @@
           <button id="btnWebCopyQuestion" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100/60 dark:hover:bg-indigo-900/50 transition-colors">
             📋 입력 질문 복사
           </button>
+          <button id="btnWebCopySelectedRun" type="button" disabled title="아래 최근 러닝 기록에서 체크박스로 기록을 선택하면 활성화됩니다" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100/60 dark:hover:bg-indigo-900/50 disabled:opacity-45 disabled:cursor-not-allowed disabled:bg-slate-100 dark:disabled:bg-slate-800/70 disabled:text-slate-400 dark:disabled:text-slate-500 disabled:border-slate-200 dark:disabled:border-slate-700 transition-colors">
+            📋 선택 기록 복사
+          </button>
           <button id="btnOpenGeminiWeb" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition-colors">
             ↗️ 제미나이 웹 열기
           </button>
@@ -896,11 +899,25 @@
         </div>
       </div>
 
+      <!-- Multi-Select Action Bar -->
+      <div id="tableSelectionBar" class="hidden px-3.5 sm:px-5 py-2.5 border-b border-indigo-200/80 dark:border-indigo-900/70 bg-indigo-50/80 dark:bg-indigo-950/40 flex flex-wrap items-center justify-between gap-2">
+        <span id="tableSelectedCount" class="text-xs font-semibold text-indigo-800 dark:text-indigo-200">0건 선택됨</span>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="btnTableCopySelectedWeb" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition-colors">
+            📋 선택 기록 제미나이 웹 복사
+          </button>
+          <button id="btnTableClearSelection" type="button" class="px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+            선택 해제
+          </button>
+        </div>
+      </div>
+
       <!-- Desktop / Tablet Table -->
       <div class="hidden md:block overflow-x-auto">
         <table class="w-full text-left border-collapse">
           <thead>
             <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/40 text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <th class="py-3 pl-4 pr-2 w-10 whitespace-nowrap">선택</th>
               <th class="py-3 px-4 whitespace-nowrap">날짜</th>
               <th class="py-3 px-4 whitespace-nowrap">구분</th>
               <th class="py-3 px-4 whitespace-nowrap text-right">거리</th>
@@ -913,7 +930,7 @@
           </thead>
           <tbody id="runsTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
             <tr>
-              <td colspan="8" class="py-10 px-4 text-center text-xs sm:text-sm text-slate-400 dark:text-slate-500">
+              <td colspan="9" class="py-10 px-4 text-center text-xs sm:text-sm text-slate-400 dark:text-slate-500">
                 상단 <strong>[⚙️ API 설정]</strong>에서 Supabase 정보를 입력하거나 <strong>데모 데이터 체험</strong>을 눌러주세요.
               </td>
             </tr>
@@ -932,10 +949,10 @@
   </main>
 
   <!-- 1-Minute Timeseries Detail Modal -->
-  <div id="runDetailModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-    <div id="modalContent" class="w-full sm:max-w-3xl max-h-[92vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-4 sm:p-6 space-y-3.5 sm:space-y-4" style="padding-bottom: max(1rem, env(safe-area-inset-bottom));">
-      <div class="sm:hidden w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto -mt-1 mb-1"></div>
-      <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+  <div id="runDetailModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center pt-6 sm:p-4 bg-slate-950/60 backdrop-blur-sm" style="height: 100dvh; padding-top: max(1.5rem, env(safe-area-inset-top));" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div id="modalContent" class="w-full sm:max-w-3xl max-h-[86dvh] sm:max-h-[90dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl px-4 pb-4 pt-3 sm:p-6 space-y-3.5 sm:space-y-4" style="max-height: min(86dvh, 86vh); padding-bottom: max(1.25rem, env(safe-area-inset-bottom));">
+      <div class="sm:hidden w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mb-1"></div>
+      <div class="sticky top-0 z-10 bg-white dark:bg-slate-900 pt-1 flex items-start justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
         <div class="min-w-0">
           <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
             <h3 id="modalTitle" class="text-base sm:text-lg font-bold">러닝 상세 분석</h3>
@@ -1098,6 +1115,8 @@
         activeThreadId: null,
         isHistoryCollapsed: false,
         lastHistorySyncMs: 0,
+        modalHistoryPushed: false,
+        selectedRunIds: [],
         modalChartRafId: null,
         charts: {
           hrPace: null,
@@ -2728,6 +2747,43 @@
         });
       }
 
+      function getCheckedRuns() {
+        var idSet = {};
+        (state.selectedRunIds || []).forEach(function (id) { idSet[String(id)] = true; });
+        return state.runs.filter(function (r) { return Boolean(idSet[String(r.id)]); });
+      }
+
+      function updateSelectedRunsUI() {
+        var checked = getCheckedRuns();
+        var count = checked.length;
+        var bar = $('tableSelectionBar');
+        if (bar) {
+          bar.classList.toggle('hidden', count === 0);
+        }
+        if ($('tableSelectedCount')) {
+          $('tableSelectedCount').textContent = count + '건 선택됨';
+        }
+        var webCopyBtn = $('btnWebCopySelectedRun');
+        if (webCopyBtn) {
+          webCopyBtn.disabled = count === 0;
+          webCopyBtn.textContent = count > 0
+            ? '📋 선택 기록 복사 (' + count + '건)'
+            : '📋 선택 기록 복사';
+          delete webCopyBtn.dataset.origLabel;
+        }
+      }
+
+      function toggleRunSelection(runId, isChecked) {
+        var idStr = String(runId);
+        var next = (state.selectedRunIds || []).filter(function (id) { return String(id) !== idStr; });
+        if (isChecked) {
+          next.push(idStr);
+        }
+        state.selectedRunIds = next;
+        updateSelectedRunsUI();
+        renderRunsTable();
+      }
+
       // Running Logs Table Rendering
       function getFilteredRuns() {
         if (state.filter === 'all') return state.runs;
@@ -2742,11 +2798,14 @@
         var filtered = getFilteredRuns();
         $('tableCountBadge').textContent = filtered.length + '건';
 
+        var selectedSet = {};
+        (state.selectedRunIds || []).forEach(function (id) { selectedSet[String(id)] = true; });
+
         if (!filtered.length) {
           var emptyMsg = state.runs.length === 0
             ? '표시할 러닝 기록이 없습니다. 상단 <strong>[⚙️ 설정]</strong>에서 연결하거나 데모 데이터를 실행해보세요.'
             : '선택한 필터(' + escapeHtml(state.filter) + ')에 해당하는 러닝 기록이 없습니다.';
-          tbody.innerHTML = '<tr><td colspan="8" class="py-10 px-4 text-center text-xs sm:text-sm text-slate-400 dark:text-slate-500">' + emptyMsg + '</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="9" class="py-10 px-4 text-center text-xs sm:text-sm text-slate-400 dark:text-slate-500">' + emptyMsg + '</td></tr>';
           if (mobileList) {
             mobileList.innerHTML = '<div class="py-8 px-4 text-center text-xs text-slate-400 dark:text-slate-500">' + emptyMsg + '</div>';
           }
@@ -2755,6 +2814,7 @@
 
         tbody.innerHTML = filtered.map(function (run) {
           var meta = getActivityMeta(run.runType);
+          var isSelected = Boolean(selectedSet[String(run.id)]);
 
           var z2Text = run.zone2Pct !== null ? run.zone2Pct.toFixed(0) + '%' : '-';
           var z2Width = run.zone2Pct !== null ? Math.min(100, Math.max(0, run.zone2Pct)).toFixed(0) : 0;
@@ -2775,7 +2835,12 @@
           var paceSpeedStr = formatSpeedKmh(run.avgPaceSec);
           var hasRunCad = run.runningOnlyAvgCadence !== null && run.runningOnlyAvgCadence !== run.avgCadence;
 
-          return '<tr data-run-id="' + escapeHtml(run.id) + '" class="hover:bg-indigo-50/50 dark:hover:bg-indigo-950/25 cursor-pointer transition-colors">' +
+          return '<tr data-run-id="' + escapeHtml(run.id) + '" class="' +
+            (isSelected ? 'bg-indigo-50/70 dark:bg-indigo-950/35 ' : '') +
+            'hover:bg-indigo-50/50 dark:hover:bg-indigo-950/25 cursor-pointer transition-colors">' +
+            '<td class="py-3.5 pl-4 pr-2 whitespace-nowrap run-select-cell">' +
+              '<input type="checkbox" data-select-run-id="' + escapeHtml(run.id) + '"' + (isSelected ? ' checked' : '') + ' aria-label="기록 선택" class="run-select-chk w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500 cursor-pointer" />' +
+            '</td>' +
             '<td class="py-3.5 px-4 whitespace-nowrap font-medium text-slate-800 dark:text-slate-100">' +
               '<div class="flex items-center gap-1.5">' +
                 '<span>' + escapeHtml(formatDateKr(run.runDate)) + '</span>' +
@@ -2821,6 +2886,7 @@
         if (mobileList) {
           mobileList.innerHTML = filtered.map(function (run) {
             var meta = getActivityMeta(run.runType);
+            var isSelected = Boolean(selectedSet[String(run.id)]);
             var z2Text = run.zone2Pct !== null ? run.zone2Pct.toFixed(0) + '%' : '-';
             var hasTs = run.timeseries && run.timeseries.length > 0;
             var timeLabel = '';
@@ -2843,14 +2909,21 @@
             if (run.calories !== null) extraParts.push('🔥 ' + run.calories + ' kcal');
             if (run.altitudeGain !== null && run.altitudeGain > 0) extraParts.push('⛰️ +' + Math.round(run.altitudeGain) + 'm');
 
-            return '<div data-run-id="' + escapeHtml(run.id) + '" class="p-3.5 active:bg-indigo-50/70 dark:active:bg-indigo-950/30 cursor-pointer transition-colors space-y-2">' +
+            return '<div data-run-id="' + escapeHtml(run.id) + '" class="p-3.5 ' +
+              (isSelected ? 'bg-indigo-50/70 dark:bg-indigo-950/35 ' : '') +
+              'active:bg-indigo-50/70 dark:active:bg-indigo-950/30 cursor-pointer transition-colors space-y-2">' +
               '<div class="flex items-start justify-between gap-2">' +
-                '<div class="min-w-0">' +
-                  '<div class="flex items-center gap-1.5 font-semibold text-sm text-slate-800 dark:text-slate-100">' +
-                    '<span>' + escapeHtml(formatDateKr(run.runDate)) + '</span>' +
-                    (hasTs ? '<span title="1분 단위 상세 데이터 있음" class="text-xs text-indigo-500">📊</span>' : '') +
+                '<div class="flex items-start gap-2.5 min-w-0">' +
+                  '<label class="pt-0.5 shrink-0 run-select-cell flex items-center">' +
+                    '<input type="checkbox" data-select-run-id="' + escapeHtml(run.id) + '"' + (isSelected ? ' checked' : '') + ' aria-label="기록 선택" class="run-select-chk w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500 cursor-pointer" />' +
+                  '</label>' +
+                  '<div class="min-w-0">' +
+                    '<div class="flex items-center gap-1.5 font-semibold text-sm text-slate-800 dark:text-slate-100">' +
+                      '<span>' + escapeHtml(formatDateKr(run.runDate)) + '</span>' +
+                      (hasTs ? '<span title="1분 단위 상세 데이터 있음" class="text-xs text-indigo-500">📊</span>' : '') +
+                    '</div>' +
+                    (metaLine ? '<div class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">' + escapeHtml(metaLine) + '</div>' : '') +
                   '</div>' +
-                  (metaLine ? '<div class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">' + escapeHtml(metaLine) + '</div>' : '') +
                 '</div>' +
                 '<span class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-full border shrink-0 ' + meta.badgeClass + '">' +
                   '<span>' + meta.icon + '</span>' +
@@ -3003,8 +3076,18 @@
           state.modalChartRafId = null;
         }
         destroyChart('timeseries');
+        var wasHidden = $('runDetailModal').classList.contains('hidden');
         $('runDetailModal').classList.remove('hidden');
         document.body.classList.add('overflow-hidden');
+        if ($('modalContent')) {
+          $('modalContent').scrollTop = 0;
+        }
+        if (wasHidden && window.history && typeof window.history.pushState === 'function') {
+          try {
+            window.history.pushState({ myRunModal: true, runId: String(run.id) }, '', window.location.href);
+            state.modalHistoryPushed = true;
+          } catch (e) {}
+        }
 
         var hasTs = run && Array.isArray(run.timeseries) && run.timeseries.length > 0;
         if (!hasTs) {
@@ -3174,7 +3257,8 @@
         });
       }
 
-      function closeRunModal() {
+      function closeRunModal(fromPopstate) {
+        var isFromPopstate = fromPopstate === true;
         if (state.modalChartRafId !== null) {
           cancelAnimationFrame(state.modalChartRafId);
           state.modalChartRafId = null;
@@ -3182,6 +3266,15 @@
         $('runDetailModal').classList.add('hidden');
         document.body.classList.remove('overflow-hidden');
         destroyChart('timeseries');
+
+        if (!isFromPopstate && state.modalHistoryPushed) {
+          state.modalHistoryPushed = false;
+          if (window.history && typeof window.history.back === 'function') {
+            try { window.history.back(); } catch (e) {}
+          }
+        } else if (isFromPopstate) {
+          state.modalHistoryPushed = false;
+        }
       }
 
       // Markdown Rendering (Marked + DOMPurify with safe fallback)
@@ -3288,6 +3381,54 @@
           '',
           '### 1분 단위 시계열 데이터 (timeseries_1min)',
           tsLines
+        ].filter(Boolean).join('\n');
+      }
+
+      function buildSelectedRunsAnalysisPrompt(runs) {
+        if (!Array.isArray(runs) || !runs.length) return null;
+        if (runs.length === 1) {
+          return buildSingleRunAnalysisPrompt(runs[0]);
+        }
+
+        var activeZ2 = getActiveZone2Range();
+        var memo = $('inputConditionMemo') ? $('inputConditionMemo').value.trim() : '';
+        var summaryLines = runs.map(function (r, idx) {
+          return (idx + 1) + '. ' + formatRunLineForPrompt(r);
+        }).join('\n');
+
+        var runsWithTs = runs.filter(function (r) {
+          return Array.isArray(r.timeseries) && r.timeseries.length > 0;
+        }).slice(0, 5);
+
+        var tsBlocks = runsWithTs.map(function (run) {
+          var insights = computeTimeseriesInsights(run.timeseries);
+          var driftLine = insights
+            ? '전반 ' + (insights.hr1 || '-') + 'bpm/' + formatPaceShort(insights.pace1) +
+              ' → 후반 ' + (insights.hr2 || '-') + 'bpm/' + formatPaceShort(insights.pace2) +
+              ' (심박 변화 ' + (insights.hrDrift >= 0 ? '+' : '') + insights.hrDrift + 'bpm)'
+            : '';
+          var lines = run.timeseries.map(function (pt) {
+            return pt.minute + '분: 심박 ' + (pt.hr !== null ? pt.hr + 'bpm' : '-') +
+              ', 페이스 ' + formatPaceShort(pt.paceSec) +
+              (pt.cadence !== null ? ', 케이던스 ' + pt.cadence + 'spm' : '') +
+              (pt.zone2Ratio !== null ? ', Zone2 ' + Math.round(pt.zone2Ratio * 100) + '%' : '');
+          }).join('\n');
+
+          return '#### ' + formatDateKr(run.runDate) + ' · ' + run.runType + ' (' +
+            (run.distanceKm !== null ? run.distanceKm.toFixed(2) + 'km' : '-') + ')' +
+            (driftLine ? '\n- 전반/후반: ' + driftLine : '') + '\n' + lines;
+        });
+
+        return [
+          '아래는 내가 직접 선택한 ' + runs.length + '개의 운동 기록입니다.',
+          '선택된 기록들 간의 심박 대비 페이스 효율, Zone 2 유지율, 케이던스·페이스 배분 변화를 비교 분석하고 잘된 점과 다음 훈련 개선점을 제안해주세요.',
+          '',
+          activeZ2 ? '- 설정된 Zone 2 심박 구간: ' + activeZ2.minBpm + '~' + activeZ2.maxBpm + ' bpm' : '',
+          memo ? '- 오늘 컨디션 메모: ' + memo : '',
+          '',
+          '### 선택된 운동 기록 요약 (' + runs.length + '건)',
+          summaryLines,
+          tsBlocks.length ? '\n### 1분 단위 상세 시계열 (최대 최근 5건)\n' + tsBlocks.join('\n\n') : ''
         ].filter(Boolean).join('\n');
       }
 
@@ -4190,10 +4331,16 @@
 
       // Full Dashboard Render
       function renderDashboard() {
+        var validIds = {};
+        state.runs.forEach(function (r) { validIds[String(r.id)] = true; });
+        state.selectedRunIds = (state.selectedRunIds || []).filter(function (id) {
+          return Boolean(validIds[String(id)]);
+        });
         renderSummaryCards();
         renderChartTypeFilterUI();
         renderTrendCharts();
         renderRunsTable();
+        updateSelectedRunsUI();
       }
 
       // Event Bindings
@@ -4426,8 +4573,9 @@
           });
         });
 
-        // Table row & mobile card click -> open modal
+        // Table row & mobile card click -> open modal (except multi-select checkbox)
         $('runsTableBody').addEventListener('click', function (e) {
+          if (e.target.closest('.run-select-cell') || e.target.classList.contains('run-select-chk')) return;
           var row = e.target.closest('tr[data-run-id]');
           if (!row) return;
           var runId = row.getAttribute('data-run-id');
@@ -4436,6 +4584,7 @@
         });
 
         $('runsMobileList').addEventListener('click', function (e) {
+          if (e.target.closest('.run-select-cell') || e.target.classList.contains('run-select-chk')) return;
           var card = e.target.closest('[data-run-id]');
           if (!card) return;
           var runId = card.getAttribute('data-run-id');
@@ -4443,22 +4592,51 @@
           if (found) openRunModal(found);
         });
 
-        // Modal close controls
-        $('btnCloseModal').addEventListener('click', closeRunModal);
-        $('btnModalCloseBottom').addEventListener('click', closeRunModal);
+        function onSelectRunCheckboxChange(e) {
+          var chk = e.target.closest('.run-select-chk');
+          if (!chk) return;
+          toggleRunSelection(chk.getAttribute('data-select-run-id'), Boolean(chk.checked));
+        }
+        $('runsTableBody').addEventListener('change', onSelectRunCheckboxChange);
+        $('runsMobileList').addEventListener('change', onSelectRunCheckboxChange);
+
+        if ($('btnTableCopySelectedWeb')) {
+          $('btnTableCopySelectedWeb').addEventListener('click', function () {
+            var checkedRuns = getCheckedRuns();
+            var prompt = buildSelectedRunsAnalysisPrompt(checkedRuns);
+            copyPromptForGeminiWeb(prompt, true, this);
+          });
+        }
+
+        if ($('btnTableClearSelection')) {
+          $('btnTableClearSelection').addEventListener('click', function () {
+            state.selectedRunIds = [];
+            updateSelectedRunsUI();
+            renderRunsTable();
+          });
+        }
+
+        // Modal close controls (with Android/browser Back button support)
+        $('btnCloseModal').addEventListener('click', function () { closeRunModal(false); });
+        $('btnModalCloseBottom').addEventListener('click', function () { closeRunModal(false); });
         $('runDetailModal').addEventListener('click', function (e) {
-          if (e.target === $('runDetailModal')) closeRunModal();
+          if (e.target === $('runDetailModal')) closeRunModal(false);
         });
         document.addEventListener('keydown', function (e) {
           if (e.key === 'Escape' && !$('runDetailModal').classList.contains('hidden')) {
-            closeRunModal();
+            closeRunModal(false);
+          }
+        });
+        window.addEventListener('popstate', function () {
+          if (!$('runDetailModal').classList.contains('hidden')) {
+            closeRunModal(true);
           }
         });
 
         // Analyze or copy selected run from modal
         $('btnAnalyzeSelectedRun').addEventListener('click', function () {
           var run = state.selectedRun;
-          closeRunModal();
+          closeRunModal(false);
           $('coachSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
           var prompt = buildSingleRunAnalysisPrompt(run);
           if (!run) {
@@ -4485,6 +4663,15 @@
           var prompt = buildSingleRunAnalysisPrompt(state.runs[0]);
           copyPromptForGeminiWeb(prompt, true, this);
         });
+
+        if ($('btnWebCopySelectedRun')) {
+          $('btnWebCopySelectedRun').addEventListener('click', function () {
+            var checkedRuns = getCheckedRuns();
+            if (!checkedRuns.length) return;
+            var prompt = buildSelectedRunsAnalysisPrompt(checkedRuns);
+            copyPromptForGeminiWeb(prompt, true, this);
+          });
+        }
 
         $('btnWebCopyTwoWeeks').addEventListener('click', function () {
           var prompt = buildTwoWeekTrendPrompt();

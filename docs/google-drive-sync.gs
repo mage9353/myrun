@@ -1,34 +1,44 @@
 /**
- * MyRunSync -> Google Drive 자동 동기화용 Google Apps Script 브리지
+ * MyRunSync -> Google Drive 자동 동기화용 Google Apps Script 브리지 (MyRunData)
  *
  * [설치 및 배포 방법 (최초 1회, 약 3분)]
- * 1. https://script.google.com 접속 후 [새 프로젝트]를 생성합니다.
+ * 1. https://script.google.com 접속 후 프로젝트(예: MyRunData)를 엽니다.
  * 2. 편집기의 기본 코드를 모두 지우고, 이 파일 내용을 그대로 붙여넣습니다.
  * 3. (선택) 보안 시크릿을 사용하려면 아래 SHARED_SECRET 값에 원하는 비밀 문자열을 입력합니다.
  *    - MyRunSync 앱의 Google Drive 설정에서도 동일한 시크릿을 입력해야 합니다.
- * 4. 우측 상단 [배포] -> [새 배포]를 클릭합니다.
- *    - 유형 선택: [웹 앱]
- *    - 다음 사용자 권한으로 실행: [나(본인 계정)]
- *    - 액세스 권한이 있는 사용자: [모든 사용자]
- *      (안드로이드 앱/WorkManager가 Google OAuth 로그인 없이 백그라운드에서 직접 전송하므로 필요합니다.
- *       URL이 길고 복잡하며 SHARED_SECRET으로 요청을 검증할 수 있습니다.)
- * 5. [배포] 클릭 후 권한 검토/허용을 진행하고, 생성된 "웹 앱 URL(https://script.google.com/macros/s/.../exec)"을
- *    MyRunSync 앱의 [Google Drive 백업(Gemini용)] 카드에 붙여넣어 저장합니다.
+ * 4. 우측 상단 [배포] -> [배포 관리] -> 연필 아이콘(수정) -> 버전 [새 버전] -> [배포]를 클릭합니다.
+ *    (최초 배포 시에는 [배포] -> [새 배포] -> 유형 [웹 앱], 실행 사용자 [나], 액세스 [모든 사용자])
+ *    - 생성된 "웹 앱 URL(https://script.google.com/macros/s/.../exec)"을
+ *      MyRunSync 앱의 [Google Drive 백업(Gemini용)] 카드에 붙여넣어 저장합니다.
+ *
+ * [기존 전체 데이터(10월 26일~현재) KST 변환 + timeseries_json 전체 백필 방법 (1회)]
+ * 1. 아래 SUPABASE_ANON_KEY 에 본인 Supabase Anon Key를 잠깐 입력하고 저장(Ctrl+S)합니다.
+ * 2. 상단 함수 선택 드롭다운에서 `backfillAllFromSupabase` 를 고르고 [실행]을 누릅니다.
+ *    - Supabase `public.running_logs`의 전체 이력(1분 시계열 포함)을 가져와
+ *      모든 시각을 한국 표준시(KST)로 변환해 MyRun_Running_Logs 및 MyRun_Gemini_Coach_Data 를 갱신합니다.
+ *    - 실행 시 MyRunData 스크립트 파일도 자동으로 내 드라이브 > MyRun 폴더 밑으로 이동합니다.
  *
  * [생성되는 파일 (내 드라이브 > MyRun 폴더)]
- * - MyRun_Running_Logs (Google 스프레드시트): 전체 러닝 누적 이력 (hc_session_id 기준 중복 없이 업데이트)
+ * - MyRun_Running_Logs (Google 스프레드시트): 전체 러닝 누적 이력 (KST 기준, 모든 행 timeseries_json 보존)
  * - MyRun_Gemini_Coach_Data (Google 문서): 제미나이 웹 / Gem 지식 연결에 최적화된 최근 30회 요약 + 최근 5회 1분 단위 데이터
  */
 
 var FOLDER_NAME = 'MyRun';
 var SHEET_NAME = 'MyRun_Running_Logs';
 var DOC_NAME = 'MyRun_Gemini_Coach_Data';
+var TIMEZONE = 'Asia/Seoul';
+var MAX_SHEET_CELL_CHARS = 49000;
 var SHARED_SECRET = ''; // 선택 사항: 비워 두면 시크릿 검증 없이 허용, 값을 넣으면 MyRunSync 시크릿과 일치해야 함
+
+// backfillAllFromSupabase() 실행 시에만 사용 (배포 시 비워 두어도 웹훅 동기화에는 영향 없음)
+var SUPABASE_URL = 'https://mwjurzrnkpnqsfqrhaex.supabase.co';
+var SUPABASE_ANON_KEY = '';
 
 function doGet(e) {
   return jsonResponse({
     ok: true,
     service: 'MyRun Google Drive Sync',
+    timezone: TIMEZONE,
     folder: FOLDER_NAME,
     sheet: SHEET_NAME,
     doc: DOC_NAME
@@ -58,6 +68,7 @@ function doPost(e) {
       ok: true,
       upserted: logs.length,
       total: allRecords.length,
+      timezone: TIMEZONE,
       sheetUrl: sheetFile.getUrl(),
       docUrl: docFile.getUrl()
     });
@@ -67,6 +78,85 @@ function doPost(e) {
       error: err && err.message ? err.message : String(err)
     });
   }
+}
+
+/**
+ * MyRunData 스크립트 파일을 내 드라이브 > MyRun 폴더로 이동합니다.
+ * (Apps Script 웹 앱 URL과 배포 상태는 폴더 이동 후에도 그대로 유지됩니다.)
+ */
+function moveScriptToMyRunFolder() {
+  var folder = getOrCreateFolder_(FOLDER_NAME);
+  var scriptFile = DriveApp.getFileById(ScriptApp.getScriptId());
+  scriptFile.moveTo(folder);
+  Logger.log('Moved script "' + scriptFile.getName() + '" into folder "' + folder.getName() + '".');
+}
+
+/**
+ * Supabase `public.running_logs`의 모든 기록(10월 26일~현재, 전체 timeseries_1min 포함)을 불러와
+ * 한국 표준시(KST)로 MyRun_Running_Logs와 MyRun_Gemini_Coach_Data를 한 번에 채워 넣습니다.
+ */
+function backfillAllFromSupabase() {
+  var apiKey = String(
+    SUPABASE_ANON_KEY || PropertiesService.getScriptProperties().getProperty('SUPABASE_ANON_KEY') || ''
+  ).trim();
+  var baseUrl = String(
+    SUPABASE_URL || PropertiesService.getScriptProperties().getProperty('SUPABASE_URL') || ''
+  ).trim().replace(/\/+$/, '');
+
+  if (!baseUrl || !apiKey) {
+    throw new Error('상단 SUPABASE_ANON_KEY 값을 입력한 뒤 backfillAllFromSupabase()를 다시 실행해 주세요.');
+  }
+
+  var allLogs = [];
+  var pageSize = 200;
+  var offset = 0;
+
+  while (true) {
+    var url = baseUrl + '/rest/v1/running_logs?select=*&order=run_date.desc&limit=' + pageSize + '&offset=' + offset;
+    var res = UrlFetchApp.fetch(url, {
+      method: 'get',
+      headers: {
+        apikey: apiKey,
+        Authorization: 'Bearer ' + apiKey,
+        Accept: 'application/json'
+      },
+      muteHttpExceptions: true
+    });
+    var code = res.getResponseCode();
+    if (code < 200 || code >= 300) {
+      throw new Error('Supabase 조회 실패 (HTTP ' + code + '): ' + res.getContentText().slice(0, 300));
+    }
+    var batch = JSON.parse(res.getContentText());
+    if (!Array.isArray(batch) || batch.length === 0) {
+      break;
+    }
+    allLogs = allLogs.concat(batch);
+    if (batch.length < pageSize) {
+      break;
+    }
+    offset += pageSize;
+  }
+
+  var folder = getOrCreateFolder_(FOLDER_NAME);
+  try {
+    DriveApp.getFileById(ScriptApp.getScriptId()).moveTo(folder);
+  } catch (moveErr) {
+    Logger.log('Script move skipped: ' + moveErr);
+  }
+
+  var sheetFile = getOrCreateSpreadsheet_(folder, SHEET_NAME);
+  var allRecords = upsertLogsToSheet_(sheetFile, allLogs);
+
+  var z2Min = (allLogs[0] && allLogs[0].zone2_min_bpm) ? allLogs[0].zone2_min_bpm : 114;
+  var z2Max = (allLogs[0] && allLogs[0].zone2_max_bpm) ? allLogs[0].zone2_max_bpm : 133;
+  var docFile = getOrCreateDoc_(folder, DOC_NAME);
+  updateGeminiDoc_(docFile, allRecords, {
+    synced_at: new Date().toISOString(),
+    zone2_min_bpm: z2Min,
+    zone2_max_bpm: z2Max
+  });
+
+  Logger.log('Backfill complete: ' + allLogs.length + ' rows synced from Supabase (total sheet rows: ' + allRecords.length + ').');
 }
 
 function jsonResponse(obj) {
@@ -153,9 +243,10 @@ function upsertLogsToSheet_(spreadsheet, incomingLogs) {
         var idx = colIndex[key];
         rec[key] = idx !== undefined ? row[idx] : '';
       }
+      rec.run_date = formatDateTimeKstSec_(rec.run_date);
       if (rec.timeseries_json && typeof rec.timeseries_json === 'string') {
         try {
-          rec.timeseries_1min = JSON.parse(rec.timeseries_json);
+          rec.timeseries_1min = normalizeTimeseriesToKst_(JSON.parse(rec.timeseries_json));
         } catch (parseErr) {
           rec.timeseries_1min = [];
         }
@@ -169,10 +260,15 @@ function upsertLogsToSheet_(spreadsheet, incomingLogs) {
   for (var i = 0; i < incomingLogs.length; i++) {
     var item = incomingLogs[i];
     if (!item || !item.hc_session_id) continue;
-    var ts = Array.isArray(item.timeseries_1min) ? item.timeseries_1min : [];
+    var rawTs = Array.isArray(item.timeseries_1min) ? item.timeseries_1min : [];
+    var existingRec = recordMap[String(item.hc_session_id)];
+    var ts = rawTs.length > 0
+      ? normalizeTimeseriesToKst_(rawTs)
+      : (existingRec && Array.isArray(existingRec.timeseries_1min) ? existingRec.timeseries_1min : []);
+
     recordMap[String(item.hc_session_id)] = {
       hc_session_id: String(item.hc_session_id),
-      run_date: item.run_date || '',
+      run_date: formatDateTimeKstSec_(item.run_date),
       workout_type: item.workout_type || '',
       exercise_type: item.exercise_type || '',
       has_gps: item.has_gps === true ? 'true' : (item.has_gps === false ? 'false' : ''),
@@ -195,19 +291,27 @@ function upsertLogsToSheet_(spreadsheet, incomingLogs) {
 
   var allRecords = Object.keys(recordMap).map(function (k) { return recordMap[k]; });
   allRecords.sort(function (a, b) {
-    return String(b.run_date || '').localeCompare(String(a.run_date || ''));
+    var da = parseDateFlexible_(a.run_date);
+    var db = parseDateFlexible_(b.run_date);
+    var ta = da ? da.getTime() : 0;
+    var tb = db ? db.getTime() : 0;
+    return tb - ta;
   });
 
   var rows = [headers];
   for (var j = 0; j < allRecords.length; j++) {
     var recOut = allRecords[j];
-    // Keep 1-minute timeseries JSON only on recent 30 rows to keep sheet compact
-    var tsJson = (j < 30 && Array.isArray(recOut.timeseries_1min) && recOut.timeseries_1min.length > 0)
-      ? JSON.stringify(recOut.timeseries_1min)
-      : '';
+    // Preserve 1-minute timeseries JSON for ALL rows (respecting Google Sheets 50k cell limit)
+    var tsJson = '';
+    if (Array.isArray(recOut.timeseries_1min) && recOut.timeseries_1min.length > 0) {
+      var serialized = JSON.stringify(recOut.timeseries_1min);
+      if (serialized.length <= MAX_SHEET_CELL_CHARS) {
+        tsJson = serialized;
+      }
+    }
     rows.push([
       recOut.hc_session_id,
-      recOut.run_date,
+      formatDateTimeKstSec_(recOut.run_date),
       recOut.workout_type,
       recOut.exercise_type,
       recOut.has_gps,
@@ -229,7 +333,12 @@ function upsertLogsToSheet_(spreadsheet, incomingLogs) {
   }
 
   sheet.clearContents();
-  sheet.getRange(1, 1, rows.length, headers.length).setValues(rows);
+  var range = sheet.getRange(1, 1, rows.length, headers.length);
+  // Keep run_date column formatted as exact KST text (yyyy-MM-dd HH:mm:ss)
+  if (rows.length > 1) {
+    sheet.getRange(2, 2, rows.length - 1, 1).setNumberFormat('@');
+  }
+  range.setValues(rows);
   sheet.setFrozenRows(1);
 
   return allRecords;
@@ -247,12 +356,12 @@ function updateGeminiDoc_(doc, allRecords, payload) {
     .setHeading(DocumentApp.ParagraphHeading.HEADING1);
 
   body.appendParagraph(
-    '최종 동기화: ' + formatDateTimeKst_(syncedAt) +
+    '최종 동기화: ' + formatDateTimeKst_(syncedAt) + ' (KST)' +
     ' | Zone 2 기준: ' + z2Min + '~' + z2Max + ' bpm' +
     ' | 누적 기록 수: ' + allRecords.length + '회'
   );
 
-  body.appendParagraph('최근 30회 운동 요약')
+  body.appendParagraph('최근 30회 운동 요약 (한국 표준시 KST)')
     .setHeading(DocumentApp.ParagraphHeading.HEADING2);
 
   var recent30 = allRecords.slice(0, 30);
@@ -300,6 +409,7 @@ function updateGeminiDoc_(doc, allRecords, payload) {
           ', 페이스 ' + formatPaceShort_(pt.pace_sec) +
           (pt.cadence !== undefined && pt.cadence !== null ? ', 케이던스 ' + pt.cadence + 'spm' : '') +
           (pt.distance_m !== undefined && pt.distance_m !== null ? ', 거리 ' + Math.round(pt.distance_m) + 'm' : '') +
+          (pt.altitude_m !== undefined && pt.altitude_m !== null ? ', 고도 ' + pt.altitude_m + 'm' : '') +
           (pt.zone2_ratio !== undefined && pt.zone2_ratio !== null ? ', Z2 ' + Math.round(Number(pt.zone2_ratio) * 100) + '%' : '');
       });
       body.appendParagraph(tsLines.join('\n'));
@@ -309,11 +419,49 @@ function updateGeminiDoc_(doc, allRecords, payload) {
   doc.saveAndClose();
 }
 
-function formatDateTimeKst_(iso) {
-  if (!iso) return '-';
-  var d = new Date(iso);
-  if (isNaN(d.getTime())) return String(iso);
-  return Utilities.formatDate(d, 'Asia/Seoul', 'yyyy-MM-dd HH:mm');
+function normalizeTimeseriesToKst_(arr) {
+  if (!Array.isArray(arr)) return [];
+  return arr.map(function (pt) {
+    if (!pt || typeof pt !== 'object') return pt;
+    var copy = {};
+    var keys = Object.keys(pt);
+    for (var k = 0; k < keys.length; k++) {
+      copy[keys[k]] = pt[keys[k]];
+    }
+    if (copy.timestamp) {
+      copy.timestamp = formatDateTimeKstSec_(copy.timestamp);
+    }
+    return copy;
+  });
+}
+
+function parseDateFlexible_(val) {
+  if (!val) return null;
+  if (val instanceof Date) {
+    return isNaN(val.getTime()) ? null : val;
+  }
+  var s = String(val).trim();
+  if (!s) return null;
+  // Already formatted as bare KST "yyyy-MM-dd HH:mm:ss" or "yyyy-MM-dd HH:mm" -> treat as +09:00
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(s)) {
+    var isoKst = s.replace(' ', 'T') + (s.length === 16 ? ':00' : '') + '+09:00';
+    var dKst = new Date(isoKst);
+    return isNaN(dKst.getTime()) ? null : dKst;
+  }
+  var d = new Date(s);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+function formatDateTimeKst_(val) {
+  var d = parseDateFlexible_(val);
+  if (!d) return val ? String(val) : '-';
+  return Utilities.formatDate(d, TIMEZONE, 'yyyy-MM-dd HH:mm');
+}
+
+function formatDateTimeKstSec_(val) {
+  var d = parseDateFlexible_(val);
+  if (!d) return val ? String(val) : '';
+  return Utilities.formatDate(d, TIMEZONE, 'yyyy-MM-dd HH:mm:ss');
 }
 
 function formatDuration_(sec) {

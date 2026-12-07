@@ -1254,20 +1254,70 @@
         return isNaN(d.getTime()) ? null : d;
       }
 
-      function formatDateKr(dateStr) {
+      function getKstDateParts(dateStr) {
         var d = parseDateObj(dateStr);
-        if (!d) return dateStr ? String(dateStr) : '-';
-        var weekdays = ['일', '월', '화', '수', '목', '금', '토'];
-        var y = d.getFullYear();
-        var m = String(d.getMonth() + 1).padStart(2, '0');
-        var day = String(d.getDate()).padStart(2, '0');
-        return y + '-' + m + '-' + day + ' (' + weekdays[d.getDay()] + ')';
+        if (!d) return null;
+        try {
+          var fmt = new Intl.DateTimeFormat('en-US', {
+            timeZone: 'Asia/Seoul',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            weekday: 'short',
+            hour12: false
+          });
+          var parts = {};
+          fmt.formatToParts(d).forEach(function (p) {
+            if (p.type !== 'literal') parts[p.type] = p.value;
+          });
+          var wdMap = { Sun: '일', Mon: '월', Tue: '화', Wed: '수', Thu: '목', Fri: '금', Sat: '토' };
+          var hh = parts.hour === '24' ? '00' : (parts.hour || '00');
+          return {
+            year: parts.year,
+            month: parts.month,
+            day: parts.day,
+            hour: hh,
+            minute: parts.minute || '00',
+            weekdayKr: wdMap[parts.weekday] || ''
+          };
+        } catch (e) {
+          var kst = new Date(d.getTime() + 9 * 60 * 60 * 1000);
+          var weekdays = ['일', '월', '화', '수', '목', '금', '토'];
+          return {
+            year: String(kst.getUTCFullYear()),
+            month: String(kst.getUTCMonth() + 1).padStart(2, '0'),
+            day: String(kst.getUTCDate()).padStart(2, '0'),
+            hour: String(kst.getUTCHours()).padStart(2, '0'),
+            minute: String(kst.getUTCMinutes()).padStart(2, '0'),
+            weekdayKr: weekdays[kst.getUTCDay()]
+          };
+        }
+      }
+
+      function formatDateKr(dateStr) {
+        var p = getKstDateParts(dateStr);
+        if (!p) return dateStr ? String(dateStr) : '-';
+        return p.year + '-' + p.month + '-' + p.day + (p.weekdayKr ? ' (' + p.weekdayKr + ')' : '');
       }
 
       function formatDateShort(dateStr) {
-        var d = parseDateObj(dateStr);
-        if (!d) return '-';
-        return (d.getMonth() + 1) + '/' + d.getDate();
+        var p = getKstDateParts(dateStr);
+        if (!p) return '-';
+        return Number(p.month) + '/' + Number(p.day);
+      }
+
+      function formatTimeKst(dateStr) {
+        var p = getKstDateParts(dateStr);
+        if (!p) return '';
+        return p.hour + ':' + p.minute;
+      }
+
+      function formatDateTimeKst(dateStr) {
+        var p = getKstDateParts(dateStr);
+        if (!p) return dateStr ? String(dateStr) : '날짜미상';
+        return p.year + '-' + p.month + '-' + p.day + (p.weekdayKr ? ' (' + p.weekdayKr + ')' : '') + ' ' + p.hour + ':' + p.minute + ' KST';
       }
 
       function normalizeRunType(rawType, rawRow) {
@@ -2819,13 +2869,7 @@
           var z2Text = run.zone2Pct !== null ? run.zone2Pct.toFixed(0) + '%' : '-';
           var z2Width = run.zone2Pct !== null ? Math.min(100, Math.max(0, run.zone2Pct)).toFixed(0) : 0;
           var hasTs = run.timeseries && run.timeseries.length > 0;
-          var timeLabel = '';
-          if (run.startedAt) {
-            var st = new Date(run.startedAt);
-            if (!isNaN(st.getTime())) {
-              timeLabel = String(st.getHours()).padStart(2, '0') + ':' + String(st.getMinutes()).padStart(2, '0');
-            }
-          }
+          var timeLabel = run.startedAt ? formatTimeKst(run.startedAt) : '';
           var metaLine = [timeLabel, run.title].filter(Boolean).join(' · ');
           var distSubParts = [];
           if (run.calories !== null) distSubParts.push('🔥' + run.calories + 'kcal');
@@ -2889,13 +2933,7 @@
             var isSelected = Boolean(selectedSet[String(run.id)]);
             var z2Text = run.zone2Pct !== null ? run.zone2Pct.toFixed(0) + '%' : '-';
             var hasTs = run.timeseries && run.timeseries.length > 0;
-            var timeLabel = '';
-            if (run.startedAt) {
-              var st = new Date(run.startedAt);
-              if (!isNaN(st.getTime())) {
-                timeLabel = String(st.getHours()).padStart(2, '0') + ':' + String(st.getMinutes()).padStart(2, '0');
-              }
-            }
+            var timeLabel = run.startedAt ? formatTimeKst(run.startedAt) : '';
             var metaLine = [timeLabel, run.title].filter(Boolean).join(' · ');
             var paceSpeedCompact = formatSpeedKmhCompact(run.avgPaceSec);
             var extraParts = [];
@@ -3324,7 +3362,7 @@
       function formatRunLineForPrompt(run) {
         var gpsLabel = run.hasGps === true ? 'GPS있음' : (run.hasGps === false ? 'GPS없음' : 'GPS미상');
         var parts = [
-          run.runDate || '날짜미상',
+          formatDateTimeKst(run.startedAt || run.runDate),
           run.runType + '(' + gpsLabel + ')',
           (run.distanceKm !== null ? run.distanceKm.toFixed(2) + 'km' : '-'),
           formatDuration(run.durationSec),
